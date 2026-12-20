@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: furniture
+      POSTGRES_USER: furniture
+      POSTGRES_PASSWORD: furniture
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - ./database/schema:/docker-entrypoint-initdb.d/schema:ro
+
+volumes:
+  postgres_data:

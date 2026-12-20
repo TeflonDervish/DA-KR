@@ -30,10 +30,10 @@ class Parser(HTMLParser):
             if s: self.parts.append((t,s))
             self.cur=[]
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 p=Parser(); p.feed((ROOT / 'data_description.html').read_text(encoding='utf-8'))
-def run(text,bold=False):
-    return '<w:r><w:rPr>'+('<w:b/>' if bold else '')+'</w:rPr><w:t xml:space="preserve">'+escape(text)+'</w:t></w:r>'
+def run(text,bold=False,not_bold=False):
+    return '<w:r><w:rPr>'+('<w:b w:val="0"/>' if not_bold else '<w:b/>' if bold else '')+'</w:rPr><w:t xml:space="preserve">'+escape(text)+'</w:t></w:r>'
 paras=[]
 i=0
 chapter=0; section=0
@@ -66,7 +66,8 @@ while i < len(p.parts):
         elif kind=='h3':
             section+=1; text=f'{chapter}.{section}. {text}'
         pagebreak='<w:pageBreakBefore/>' if kind=='h2' else ''
-        paras.append(f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{pagebreak}</w:pPr>{run(text.upper(),True)}</w:p>')
+        regular_chapter=kind=='h2' and chapter in (12,13)
+        paras.append(f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{pagebreak}</w:pPr>{run(text.upper(),not regular_chapter,regular_chapter)}</w:p>')
     elif kind=='row':
         paras.append(f'<w:p><w:pPr><w:spacing w:after="40"/></w:pPr>{run(text)}</w:p>')
     elif kind=='code':
@@ -101,7 +102,7 @@ for value,align,bold,after in cover_lines:
     cover.append('<w:p><w:pPr><w:jc w:val="'+align+'"/><w:spacing w:after="'+str(after)+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="28"/>'+('<w:b/>' if bold else '')+'</w:rPr><w:t xml:space="preserve">'+escape(value or ' ')+'</w:t></w:r></w:p>')
 cover.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
 document='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'''+''.join(cover)+''.join(paras)+'''<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900"/></w:sectPr></w:body></w:document>'''
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'''+''.join(cover)+''.join(paras)+'''<w:sectPr><w:pgSz w:w="11906" w:h="16838" w:code="9"/><w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1701" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>'''
 styles='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="28"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:b/><w:sz w:val="28"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:b/><w:sz w:val="28"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:color w:val="000000"/><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>'''
 rels='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>'''
 content='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>'''

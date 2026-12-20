@@ -1,6 +1,6 @@
 import re, html, pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 src = (ROOT / 'data.sql').read_text(encoding='utf-8')
 tables=[]
 for m in re.finditer(r'CREATE TABLE\s+(\w+)\s*\((.*?)\n\);', src, re.S|re.I):
